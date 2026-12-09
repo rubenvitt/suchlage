@@ -1,7 +1,7 @@
 # Betriebs-Image suchlage:m1 (mise run image). Kontext ist das Repo, nicht deploy/.
 
 # Stufe 1: Oberfläche
-FROM node:26.7.0-bookworm-slim AS web
+FROM node:26.14.0-bookworm-slim AS web
 # Node 25+ liefert corepack nicht mehr mit; pnpm kommt deshalb per npm in der gepinnten Version.
 RUN npm install -g pnpm@11.10.0
 WORKDIR /src/frontend
