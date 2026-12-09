@@ -16,7 +16,7 @@
   "dependencies": {
     "@einsatzzeichen/core": "6.4.0",
     "@einsatzzeichen/maplibre": "6.4.0",
-    "@einsatzzeichen/schema": "6.4.0",
+    "@einsatzzeichen/schema": "7.0.0",
     "@tanstack/react-query": "5.104.1",
     "antd": "6.6.5",
     "dayjs": "1.11.23",
