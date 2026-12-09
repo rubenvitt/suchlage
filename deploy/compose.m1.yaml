@@ -26,7 +26,7 @@ services:
   # Gehört der Videoablage dem Server-Nutzer (nonroot, 65532), darf der Server Segmente löschen.
   # Läuft vor jedem Start, damit auch ältere, von root geschriebene Aufzeichnungen übergehen.
   video-init:
-    image: busybox:1.37.0-uclibc
+    image: busybox:1.38.0-uclibc
     command: ["chown", "-R", "65532:65532", "/recordings"]
     volumes: ["video:/recordings"]
 
