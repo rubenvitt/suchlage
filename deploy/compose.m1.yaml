@@ -48,7 +48,7 @@ services:
   # Fotospeicher (M3). S3 (3900) nur an der Tailscale-IP: Pilot 2 lädt direkt hoch. Die Admin-API
   # (3903) bleibt im Compose-Netz. Einrichtung einmalig mit deploy/fotos-init.sh.
   fotos:
-    image: dxflrs/garage:v2.4.1
+    image: dxflrs/garage:v2.6.0
     command: ["/garage", "server", "--single-node"]
     ports: ["${SUCHLAGE_BIND_IP:?}:3900:3900"]
     volumes:

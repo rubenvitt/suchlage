@@ -43,7 +43,7 @@ services:
   # Fotospeicher (M3). Ein Knoten; Layout, Bucket und Server-Schlüssel legt Garage beim Start selbst an.
   # Die Werte stehen auch in src/auth/dev.rs.
   fotos:
-    image: dxflrs/garage:v2.4.1
+    image: dxflrs/garage:v2.6.0
     command: ["/garage", "server", "--single-node", "--default-bucket"]
     environment:
       GARAGE_RPC_SECRET: 00000000000000000000000000000000000000000000000000000000000000de
