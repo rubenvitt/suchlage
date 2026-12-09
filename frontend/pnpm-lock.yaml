@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@einsatzzeichen/core':
-        specifier: 6.4.0
-        version: 6.4.0
+        specifier: 7.0.0
+        version: 7.0.0
       '@einsatzzeichen/maplibre':
         specifier: 6.4.0
         version: 6.4.0
@@ -271,11 +271,17 @@ packages:
   '@einsatzzeichen/core@6.4.0':
     resolution: {integrity: sha512-O37sftehT3b6vCzavYEL5DmHYulsUFjQXYgyMblTvhHQYSAGZvnBPwyYXb/bDJShRDAeDGbdFVr4qeAB38j1SQ==}
 
+  '@einsatzzeichen/core@7.0.0':
+    resolution: {integrity: sha512-MHdkjwYGzlwuCOuVBGGLAoJeIgmt0XXNnGox7BejR+1cU1EA3dWF6t/vphDQRg6k5InnpG/vAN/bKRcJhNckwg==}
+
   '@einsatzzeichen/maplibre@6.4.0':
     resolution: {integrity: sha512-jdK9tjKQCsyLaOxESo1XL+Us6eq7vZYqDulxVYh0wENc56QLvNYQ0ogJc2UVrl1qy+r4FLGTVFpDd/2eAAYvMw==}
 
   '@einsatzzeichen/schema@6.4.0':
     resolution: {integrity: sha512-Lh2WLIvKFv1E9czJhCm4T8s0kRWYB4RwEWJgSv2qfDnVTQrNXVLf8Ja7VnkFcSTe3aM6rBfog8ALgiGhIyXuOw==}
+
+  '@einsatzzeichen/schema@7.0.0':
+    resolution: {integrity: sha512-wmFMGYEXgavbIG+oMOqvix3BfP7ojmCRUuYnesXGttMKTrA6j3YAKevmYeHaDNonJ1ggs/3YMmD47w4ipq6omA==}
 
   '@emotion/hash@0.8.0':
     resolution: {integrity: sha512-kBJtf7PH6aWwZ6fka3zQ0p6SBYzx4fl1LoZXE2RrnYST9Xljm7WfKJrU4g/Xr3Beg72MLrp1AWNUmuYJTL7Cow==}
@@ -2247,12 +2253,18 @@ snapshots:
     dependencies:
       '@einsatzzeichen/schema': 6.4.0
 
+  '@einsatzzeichen/core@7.0.0':
+    dependencies:
+      '@einsatzzeichen/schema': 7.0.0
+
   '@einsatzzeichen/maplibre@6.4.0':
     dependencies:
       '@einsatzzeichen/core': 6.4.0
       '@einsatzzeichen/schema': 6.4.0
 
   '@einsatzzeichen/schema@6.4.0': {}
+
+  '@einsatzzeichen/schema@7.0.0': {}
 
   '@emotion/hash@0.8.0': {}
 
