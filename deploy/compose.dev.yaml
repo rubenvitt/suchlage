@@ -18,7 +18,7 @@ services:
       retries: 15
 
   media:
-    image: bluenviron/mediamtx:1.21.2
+    image: bluenviron/mediamtx:1.22.1
     environment:
       MTX_WEBRTCADDITIONALHOSTS: 127.0.0.1
       MTX_AUTHHTTPADDRESS: http://host.docker.internal:${SL_SERVER_PORT:-8080}/internal/media/auth
