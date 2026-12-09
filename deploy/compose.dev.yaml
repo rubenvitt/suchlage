@@ -4,7 +4,7 @@ name: suchlage-dev
 
 services:
   mqtt:
-    image: eclipse-mosquitto:2.0.22
+    image: eclipse-mosquitto:2.0.23
     entrypoint: ["/entrypoint.sh"]
     environment: { DYNSEC_INIT_USER: suchlage-admin, DYNSEC_INIT_PASSWORD: dev-admin }
     ports: ["127.0.0.1:${SL_MQTT_PORT:-1883}:1883"]
