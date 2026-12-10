@@ -24,7 +24,7 @@ services:
     restart: unless-stopped
 
   media:
-    image: bluenviron/mediamtx:1.21.2
+    image: bluenviron/mediamtx:1.22.1
     ports:
       - "${SUCHLAGE_BIND_IP:?}:1935:1935"
       - "${SUCHLAGE_BIND_IP:?}:8888:8888"
