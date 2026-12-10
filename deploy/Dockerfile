@@ -11,7 +11,7 @@ COPY frontend/ ./
 RUN pnpm build
 
 # Stufe 2: Server (ohne Feature dev – kein Login ohne OIDC im Image)
-FROM rust:1.99.0-bookworm AS server
+FROM rust:1.100.1-bookworm AS server
 WORKDIR /src
 COPY Cargo.toml Cargo.lock build.rs rust-toolchain.toml ./
 COPY .cargo .cargo
