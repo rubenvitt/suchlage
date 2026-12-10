@@ -14,7 +14,7 @@ services:
     restart: unless-stopped
 
   mqtt:
-    image: eclipse-mosquitto:2.0.22
+    image: eclipse-mosquitto:2.0.23
     entrypoint: ["/entrypoint.sh"]
     ports: ["${SUCHLAGE_BIND_IP:?Tailscale-IP}:1883:1883"]
     volumes:
