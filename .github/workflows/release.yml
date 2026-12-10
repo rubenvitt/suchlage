@@ -85,7 +85,7 @@ jobs:
 
       # Nur für die Labels (org.opencontainers.image.version); die Tags setzt der Job `merge`.
       - id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ${{ env.IMAGE }}
           tags: type=raw,value=${{ needs.version.outputs.version }}
@@ -138,7 +138,7 @@ jobs:
       # <Version> ist der Name zum Ausliefern, m1-<kurzer Commit> bleibt wie bisher für den Rückweg,
       # m1 zeigt auf den neuesten Stand von main.
       - id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ${{ env.IMAGE }}
           tags: |
