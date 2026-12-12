@@ -25,7 +25,7 @@ RUN cargo build --release --bin suchlage
 
 # /data mit den Rechten des nonroot-Nutzers (distroless kann weder mkdir noch chown); Docker
 # übernimmt sie beim ersten Mount eines frischen Volumes (Muster aus Lifeline).
-FROM busybox:1.37.0-uclibc AS datadir
+FROM busybox:1.38.0-uclibc AS datadir
 RUN mkdir -p /data
 
 # Stufe 3: Laufzeit
