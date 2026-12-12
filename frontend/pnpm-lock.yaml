@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@einsatzzeichen/core':
-        specifier: 6.4.0
-        version: 6.4.0
+        specifier: 7.0.0
+        version: 7.0.0
       '@einsatzzeichen/maplibre':
         specifier: 6.4.0
         version: 6.4.0
@@ -270,6 +270,9 @@ packages:
 
   '@einsatzzeichen/core@6.4.0':
     resolution: {integrity: sha512-O37sftehT3b6vCzavYEL5DmHYulsUFjQXYgyMblTvhHQYSAGZvnBPwyYXb/bDJShRDAeDGbdFVr4qeAB38j1SQ==}
+
+  '@einsatzzeichen/core@7.0.0':
+    resolution: {integrity: sha512-MHdkjwYGzlwuCOuVBGGLAoJeIgmt0XXNnGox7BejR+1cU1EA3dWF6t/vphDQRg6k5InnpG/vAN/bKRcJhNckwg==}
 
   '@einsatzzeichen/maplibre@6.4.0':
     resolution: {integrity: sha512-jdK9tjKQCsyLaOxESo1XL+Us6eq7vZYqDulxVYh0wENc56QLvNYQ0ogJc2UVrl1qy+r4FLGTVFpDd/2eAAYvMw==}
@@ -2249,6 +2252,10 @@ snapshots:
   '@einsatzzeichen/core@6.4.0':
     dependencies:
       '@einsatzzeichen/schema': 6.4.0
+
+  '@einsatzzeichen/core@7.0.0':
+    dependencies:
+      '@einsatzzeichen/schema': 7.0.0
 
   '@einsatzzeichen/maplibre@6.4.0':
     dependencies:
