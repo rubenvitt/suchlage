@@ -12,8 +12,8 @@ importers:
         specifier: 7.0.0
         version: 7.0.0
       '@einsatzzeichen/maplibre':
-        specifier: 6.4.0
-        version: 6.4.0
+        specifier: 7.0.0
+        version: 7.0.0
       '@einsatzzeichen/schema':
         specifier: 7.0.0
         version: 7.0.0
@@ -268,17 +268,11 @@ packages:
     resolution: {integrity: sha512-OoKoR0f76dCY666JlcbhmVTs2drYj1GUXZTYTcbUgJjh9Nv41aFfZ21bPQTERm5+L5cBDo466NltB2lplS5GBw==}
     engines: {node: '>=20.19.0'}
 
-  '@einsatzzeichen/core@6.4.0':
-    resolution: {integrity: sha512-O37sftehT3b6vCzavYEL5DmHYulsUFjQXYgyMblTvhHQYSAGZvnBPwyYXb/bDJShRDAeDGbdFVr4qeAB38j1SQ==}
-
   '@einsatzzeichen/core@7.0.0':
     resolution: {integrity: sha512-MHdkjwYGzlwuCOuVBGGLAoJeIgmt0XXNnGox7BejR+1cU1EA3dWF6t/vphDQRg6k5InnpG/vAN/bKRcJhNckwg==}
 
-  '@einsatzzeichen/maplibre@6.4.0':
-    resolution: {integrity: sha512-jdK9tjKQCsyLaOxESo1XL+Us6eq7vZYqDulxVYh0wENc56QLvNYQ0ogJc2UVrl1qy+r4FLGTVFpDd/2eAAYvMw==}
-
-  '@einsatzzeichen/schema@6.4.0':
-    resolution: {integrity: sha512-Lh2WLIvKFv1E9czJhCm4T8s0kRWYB4RwEWJgSv2qfDnVTQrNXVLf8Ja7VnkFcSTe3aM6rBfog8ALgiGhIyXuOw==}
+  '@einsatzzeichen/maplibre@7.0.0':
+    resolution: {integrity: sha512-rW7iEg9qGudUEhN169jfQS1O74wI8xv5/w8Efqm1Xb+Pmdz2NlYXnYpW1CwsM3jYFTyuvCgeoDhxADgSqL8Vzg==}
 
   '@einsatzzeichen/schema@7.0.0':
     resolution: {integrity: sha512-wmFMGYEXgavbIG+oMOqvix3BfP7ojmCRUuYnesXGttMKTrA6j3YAKevmYeHaDNonJ1ggs/3YMmD47w4ipq6omA==}
@@ -2249,20 +2243,14 @@ snapshots:
 
   '@csstools/css-tokenizer@4.0.2': {}
 
-  '@einsatzzeichen/core@6.4.0':
-    dependencies:
-      '@einsatzzeichen/schema': 6.4.0
-
   '@einsatzzeichen/core@7.0.0':
     dependencies:
       '@einsatzzeichen/schema': 7.0.0
 
-  '@einsatzzeichen/maplibre@6.4.0':
+  '@einsatzzeichen/maplibre@7.0.0':
     dependencies:
-      '@einsatzzeichen/core': 6.4.0
-      '@einsatzzeichen/schema': 6.4.0
-
-  '@einsatzzeichen/schema@6.4.0': {}
+      '@einsatzzeichen/core': 7.0.0
+      '@einsatzzeichen/schema': 7.0.0
 
   '@einsatzzeichen/schema@7.0.0': {}
 
