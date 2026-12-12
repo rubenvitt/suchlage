@@ -15,8 +15,8 @@ importers:
         specifier: 6.4.0
         version: 6.4.0
       '@einsatzzeichen/schema':
-        specifier: 6.4.0
-        version: 6.4.0
+        specifier: 7.0.0
+        version: 7.0.0
       '@tanstack/react-query':
         specifier: 5.104.1
         version: 5.104.1(react@19.3.0)
@@ -276,6 +276,9 @@ packages:
 
   '@einsatzzeichen/schema@6.4.0':
     resolution: {integrity: sha512-Lh2WLIvKFv1E9czJhCm4T8s0kRWYB4RwEWJgSv2qfDnVTQrNXVLf8Ja7VnkFcSTe3aM6rBfog8ALgiGhIyXuOw==}
+
+  '@einsatzzeichen/schema@7.0.0':
+    resolution: {integrity: sha512-wmFMGYEXgavbIG+oMOqvix3BfP7ojmCRUuYnesXGttMKTrA6j3YAKevmYeHaDNonJ1ggs/3YMmD47w4ipq6omA==}
 
   '@emotion/hash@0.8.0':
     resolution: {integrity: sha512-kBJtf7PH6aWwZ6fka3zQ0p6SBYzx4fl1LoZXE2RrnYST9Xljm7WfKJrU4g/Xr3Beg72MLrp1AWNUmuYJTL7Cow==}
@@ -2253,6 +2256,8 @@ snapshots:
       '@einsatzzeichen/schema': 6.4.0
 
   '@einsatzzeichen/schema@6.4.0': {}
+
+  '@einsatzzeichen/schema@7.0.0': {}
 
   '@emotion/hash@0.8.0': {}
 
