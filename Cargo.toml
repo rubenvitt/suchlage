@@ -50,7 +50,7 @@ tokio = { version = "1", features = ["full", "test-util"] }
 http-body-util = "0.1"
 tempfile = "3"
 # Gegenstelle für den WebSocket der Kartenelemente; dieselbe Version wie in axum.
-tokio-tungstenite = "0.29"
+tokio-tungstenite = "0.30"
 
 [profile.dev]
 debug = "line-tables-only"
