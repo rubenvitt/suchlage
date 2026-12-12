@@ -37,7 +37,7 @@ ts-rs = "12"
 sha2 = "0.11"
 hex = "0.4"
 # Zugriffstokens der Flugmappe zerlegen (base64url); geprüft wird mit `openidconnect`.
-base64 = "0.22"
+base64 = "0.23"
 getrandom = "0.4"
 uuid = { version = "1", features = ["v4"] }
 url = "2"
