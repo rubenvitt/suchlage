@@ -11,7 +11,7 @@ export async function startDemo() {
   const me = role === 'kiosk' ? meKiosk : role === 'operator' ? meOperator : meAdmin;
   const { setupWorker } = await import('msw/browser');
   await setupWorker(...handlersFor(me, [...missionFixtures(), demoFlugmappeMission()])).start({
-    onUnhandledRequest: 'bypass',
+    onUnhandledFrame: 'bypass',
     quiet: true,
   });
 }

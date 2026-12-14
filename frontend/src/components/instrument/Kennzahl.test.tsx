@@ -242,7 +242,8 @@ describe('Kennzahl — Abstand zwischen Zielen (LFH-630, Bedien-Leitlinie Kriter
     const kante = zelle.querySelector<HTMLElement>('[data-lfh="kennzahl-kante"]')!;
     expect(kante).toHaveAttribute('aria-hidden', 'true');
     expect(kante.previousElementSibling).toBe(link);
-    expect(kante.style.boxShadow).toMatch(/^inset 3px 0(px)? 0(px)? /);
+    // jsdom 31 stellt die Farbe voran (`<farbe> 3px 0px inset`), ältere Fassungen `inset 3px 0 0 <farbe>`.
+    expect(kante.style.boxShadow).toMatch(/(^inset 3px 0(px)? 0(px)? )|( 3px 0(px)?( 0(px)?)? inset$)/);
   });
 
   it('ohne Eskalationston keine Kantenauflage', () => {

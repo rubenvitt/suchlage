@@ -1,9 +1,12 @@
-import { drawSymbol } from '@einsatzzeichen/core';
-import { DRONE_TEAM_SPEC, UNIT_SIZE, unitPixelRatio } from './unitSign';
+import { check, draw } from '@einsatzzeichen/core';
+import { DRONE_TEAM_SIGN, UNIT_SIZE, unitPixelRatio } from './unitSign';
 
-test('„Trupp Drohne“ (I.1.20) ist mit einsatzzeichen 6.4 zeichenbar', () => {
-  const drawing = drawSymbol(DRONE_TEAM_SPEC);
-  expect(drawing.viewBox.width).toBeGreaterThan(0);
+test('„Trupp Drohne“ (I.1.20) ist mit einsatzzeichen 7 vollständig zeichenbar', () => {
+  expect(check(DRONE_TEAM_SIGN).ok).toBe(true);
+  const drawn = draw(DRONE_TEAM_SIGN);
+  expect(drawn.fidelity).toBe('measured');
+  expect(drawn.omitted).toEqual([]);
+  expect(drawn.drawing.viewBox.width).toBeGreaterThan(0);
 });
 
 test.each([1, 1.25, 1.5, 1.75, 2, 2.625, 2.75, 3, 3.5, 0.9, 1.1, 1.333])(

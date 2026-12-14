@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { useLocation } from 'react-router';
@@ -119,7 +119,11 @@ test('scheitert nur der Start, steht der Einsatz unter „Vorbereitet“ und ein
         name: 'Vermisste Person Ebstorf',
       }),
     ).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Einsatz starten' }));
+    // antd blendet das Ladezeichen mit einer Animation aus, deren Ende jsdom nie meldet: Es bleibt im
+    // Namen stehen. Maßgeblich ist, dass der Knopf nicht mehr lädt.
+    const submit = screen.getByRole('button', { name: /Einsatz starten$/ });
+    await waitFor(() => expect(submit).not.toHaveClass('ant-btn-loading'));
+    await userEvent.click(submit);
     expect(await screen.findByText('Name fehlt')).toBeInTheDocument();
     expect(creates).toHaveLength(1);
   } finally {
