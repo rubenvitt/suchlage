@@ -24,6 +24,6 @@ if (!('ResizeObserver' in window)) {
 }
 
 // Jeder Test spricht über MSW mit der API; eine unerwartete Anfrage ist ein Fehler.
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
