@@ -2,7 +2,7 @@
   "name": "suchlage-frontend",
   "private": true,
   "version": "0.1.0",
-  "license": "AGPL-3.0-only",
+  "license": "CC-BY-NC-SA-4.0",
   "type": "module",
   "packageManager": "pnpm@11.10.0",
   "engines": { "node": "26.7.0" },
