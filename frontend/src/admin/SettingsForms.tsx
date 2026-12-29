@@ -1,8 +1,8 @@
-import { Alert, Button, Form, Input, InputNumber, Space, Switch, type FormInstance } from 'antd';
+import { Alert, Button, Form, Input, InputNumber, Modal, Space, Switch, type FormInstance } from 'antd';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ApiError, apiSend } from '../api/client';
-import { queryKeys } from '../api/queries';
+import { queryKeys, useMissions } from '../api/queries';
 import { StatusChip } from '../components/instrument';
 import type { BrokerSettingsInput } from '../contract/generated/BrokerSettingsInput';
 import type { BrokerSettingsView } from '../contract/generated/BrokerSettingsView';
@@ -15,6 +15,7 @@ import type { OidcSettingsInput } from '../contract/generated/OidcSettingsInput'
 import type { OidcSettingsView } from '../contract/generated/OidcSettingsView';
 import type { PhotoStorageSettingsInput } from '../contract/generated/PhotoStorageSettingsInput';
 import type { PhotoStorageSettingsView } from '../contract/generated/PhotoStorageSettingsView';
+import type { RetentionSettings } from '../contract/generated/RetentionSettings';
 import type { SettingsView } from '../contract/generated/SettingsView';
 
 const KEEP = 'gespeichert – leer lassen zum Behalten';
@@ -479,6 +480,88 @@ export function GeneralForm({ view }: { view: GeneralSettings }) {
       <Button type="primary" htmlType="submit" loading={s.pending}>
         Allgemeines speichern
       </Button>
+    </Form>
+  );
+}
+
+const DAY_MS = 86_400_000;
+const RETENTION_MAX_DAYS = 3650;
+
+/**
+ * Löschfristen (SUL-122). Ein leeres Feld löscht nie. Sind Einsätze schon älter als eine geänderte
+ * Frist, kommt vor dem Speichern eine Rückfrage: Ihre Aufnahmen fallen dann nach einem Tag.
+ */
+export function RetentionForm({ view }: { view: RetentionSettings }) {
+  const [form] = Form.useForm<RetentionSettings>();
+  const client = useQueryClient();
+  const missions = useMissions();
+  const s = useSave<RetentionSettings>('retention', form);
+  const [asking, setAsking] = useState<{ values: RetentionSettings; due: number | null } | null>(null);
+
+  const save = (values: RetentionSettings) => {
+    setAsking(null);
+    s.save(values, {
+      onSuccess: () => void client.invalidateQueries({ queryKey: queryKeys.missions }),
+    });
+  };
+  const submit = (v: RetentionSettings) => {
+    const values = { photo_days: v.photo_days ?? null, video_days: v.video_days ?? null };
+    const changed = [
+      values.photo_days !== view.photo_days ? values.photo_days : null,
+      values.video_days !== view.video_days ? values.video_days : null,
+    ].filter((d) => d != null);
+    if (changed.length === 0) return save(values);
+    // Ohne Einsatzliste ist die Folge unbekannt: dann auch fragen.
+    if (!missions.data) return setAsking({ values, due: null });
+    const limit = Date.now() - Math.min(...changed) * DAY_MS;
+    const due = missions.data.filter((m) => m.closed_at_ms != null && m.closed_at_ms <= limit).length;
+    if (due === 0) return save(values);
+    setAsking({ values, due });
+  };
+  const days = (label: string, name: keyof RetentionSettings) => (
+    <Form.Item label={label} name={name}>
+      <InputNumber
+        min={1}
+        max={RETENTION_MAX_DAYS}
+        precision={0}
+        placeholder="nie löschen"
+        suffix="Tage"
+        style={{ width: 200 }}
+      />
+    </Form.Item>
+  );
+  return (
+    <Form<RetentionSettings>
+      form={form}
+      layout="vertical"
+      className="sl-form"
+      initialValues={view}
+      onFinish={submit}
+    >
+      {days('Fotos löschen nach Abschluss', 'photo_days')}
+      {days('Videos löschen nach Abschluss', 'video_days')}
+      <Result done={s.done} error={s.error} />
+      <Button type="primary" htmlType="submit" loading={s.pending}>
+        Löschfristen speichern
+      </Button>
+      <Modal
+        open={asking !== null}
+        title="Aufnahmen älterer Einsätze löschen?"
+        okText="Speichern und löschen"
+        cancelText="Abbrechen"
+        okButtonProps={{ danger: true }}
+        onOk={() => asking && save(asking.values)}
+        onCancel={() => setAsking(null)}
+      >
+        <p>
+          {asking?.due == null
+            ? 'Einsätze, deren Frist schon abgelaufen ist, verlieren ihre Aufnahmen nach 24 Stunden.'
+            : asking.due === 1
+              ? 'Bei 1 abgeschlossenen Einsatz ist die Frist schon abgelaufen. Seine Aufnahmen werden nach 24 Stunden gelöscht.'
+              : `Bei ${asking.due} abgeschlossenen Einsätzen ist die Frist schon abgelaufen. Ihre Aufnahmen werden nach 24 Stunden gelöscht.`}{' '}
+          Das lässt sich nicht rückgängig machen.
+        </p>
+      </Modal>
     </Form>
   );
 }

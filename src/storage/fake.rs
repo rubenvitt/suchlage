@@ -27,6 +27,8 @@ pub struct Seen {
     pub deleted: Vec<String>,
     /// Pfad (`/<bucket>/<key>`) → Inhalt
     pub objects: HashMap<String, Vec<u8>>,
+    /// Uploadzeit für die Liste (RFC 3339); fehlt sie, gilt 2026-10-18T12:00:00Z.
+    pub modified: HashMap<String, String>,
     /// Simuliert einen nicht erreichbaren Fotospeicher: S3 antwortet mit 503.
     pub down: bool,
     /// Simuliert einen hängenden Fotospeicher: S3 antwortet nie.
@@ -93,6 +95,39 @@ async fn delete_key(State(seen): State<Shared>, Query(q): Params) -> StatusCode 
     StatusCode::OK
 }
 
+/// Höchstens so viele Objekte je Seite, damit Tests das Blättern sehen.
+const PAGE: usize = 2;
+
+fn list(s: &Seen, bucket: &str, query: &str) -> Response {
+    let after = url::form_urlencoded::parse(query.as_bytes())
+        .find(|(k, _)| k == "start-after")
+        .map(|(_, v)| v.into_owned())
+        .unwrap_or_default();
+    let mut found: Vec<(&str, &str)> = s
+        .objects
+        .keys()
+        .filter_map(|path| {
+            let key = path.strip_prefix(bucket)?.strip_prefix('/')?;
+            let at = s.modified.get(path).map(String::as_str);
+            Some((key, at.unwrap_or("2026-10-18T12:00:00.000Z")))
+        })
+        .filter(|(key, _)| *key > after.as_str())
+        .collect();
+    found.sort();
+    let entries: String = found
+        .iter()
+        .take(PAGE)
+        .map(|(key, at)| {
+            format!("<Contents><Key>{key}</Key><LastModified>{at}</LastModified></Contents>")
+        })
+        .collect();
+    format!(
+        "<ListBucketResult><IsTruncated>{}</IsTruncated>{entries}</ListBucketResult>",
+        found.len() > PAGE
+    )
+    .into_response()
+}
+
 async fn s3(State(seen): State<Shared>, req: Request) -> Response {
     let signed = req
         .headers()
@@ -106,6 +141,7 @@ async fn s3(State(seen): State<Shared>, req: Request) -> Response {
         std::future::pending::<()>().await;
     }
     let (method, path) = (req.method().clone(), req.uri().path().to_string());
+    let req_query = req.uri().query().unwrap_or_default().to_string();
     let copy_source = req
         .headers()
         .get("x-amz-copy-source")
@@ -134,6 +170,7 @@ async fn s3(State(seen): State<Shared>, req: Request) -> Response {
             Some(o) => ([("content-length", o.len().to_string())], "").into_response(),
             None => StatusCode::NOT_FOUND.into_response(),
         },
+        Method::GET if req_query.contains("list-type=2") => list(&s, &path, &req_query),
         Method::GET => match s.objects.get(&path) {
             Some(o) => o.clone().into_response(),
             None => StatusCode::NOT_FOUND.into_response(),

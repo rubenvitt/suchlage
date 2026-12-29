@@ -319,7 +319,7 @@
 }
 .sl-mrow {
   display: grid;
-  grid-template-columns: 130px minmax(0, 1fr) 360px minmax(0, 220px) 84px;
+  grid-template-columns: 130px minmax(0, 1fr) 462px minmax(0, 220px) 84px;
   align-items: center;
   gap: 12px;
   padding: 10px 16px;
@@ -339,7 +339,7 @@
 }
 .sl-mrow-nums {
   display: grid;
-  grid-template-columns: 110px 90px 70px 70px;
+  grid-template-columns: 100px 80px 60px 60px 110px;
   gap: 12px;
 }
 .sl-mrow-num {
@@ -395,7 +395,8 @@
 .sl-without a:hover {
   background: var(--lfh-flaeche-3);
 }
-@media (max-width: 960px) {
+/* Ab hier abwärts bliebe dem Namen neben den Zahlen kein Platz. */
+@media (max-width: 1279px) {
   .sl-mrow-head {
     display: none;
   }

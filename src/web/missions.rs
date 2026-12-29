@@ -83,7 +83,9 @@ async fn summaries(
     _: Operator,
     State(state): State<AppState>,
 ) -> Result<Json<Vec<MissionSummary>>, AppError> {
-    Ok(Json(crate::store::missions::summaries(&state.pool).await?))
+    Ok(Json(
+        crate::store::missions::summaries(&state.pool, &state.settings.current().retention).await?,
+    ))
 }
 
 async fn contents(

@@ -14,6 +14,7 @@ pub mod media;
 pub mod missions;
 pub mod mqtt;
 pub mod photos;
+pub mod retention;
 pub mod runtime;
 pub mod settings;
 pub mod sim;

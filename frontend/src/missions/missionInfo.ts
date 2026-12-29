@@ -1,6 +1,7 @@
 import type { StatusTon } from '../components/instrument';
 import type { Mission } from '../contract/generated/Mission';
 import type { MissionState } from '../contract/generated/MissionState';
+import type { MissionSummary } from '../contract/generated/MissionSummary';
 
 /* Anzeigewerte für Einsatzliste und Einsatzseite (SUL-119). Kalendertage in Ortszeit. */
 
@@ -30,6 +31,28 @@ export const dateText = (ms: number) =>
 export const timeText = (ms: number) =>
   new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 export const dateTimeText = (ms: number) => `${dateText(ms)} ${timeText(ms)}`;
+
+/** Stand der Löschfrist je Medium (SUL-122). `null`: keine Frist oder Einsatz nicht abgeschlossen. */
+export type Expiry = { atMs: number; past: boolean } | null;
+
+const expiry = (deleteAt: number | null, deletedAt: number | null): Expiry =>
+  deletedAt != null
+    ? { atMs: deletedAt, past: true }
+    : deleteAt != null
+      ? { atMs: deleteAt, past: false }
+      : null;
+
+/** Nach Ablauf wieder zugeordnete Fotos (Flug nachträglich im Einsatz) stehen erneut an. */
+export const photosExpiry = (s: MissionSummary): Expiry =>
+  expiry(s.photos_delete_at_ms, s.photos > 0 ? null : s.photos_deleted_at_ms);
+export const videosExpiry = (s: MissionSummary): Expiry =>
+  expiry(s.videos_delete_at_ms, s.videos_deleted_at_ms);
+
+/** Für die Liste: der nächste anstehende Löschtermin des Einsatzes. */
+export const nextDeletionMs = (s: MissionSummary): number | null => {
+  const dates = [photosExpiry(s), videosExpiry(s)].flatMap((e) => (e && !e.past ? [e.atMs] : []));
+  return dates.length ? Math.min(...dates) : null;
+};
 
 /** Gruppe in der Liste: vorbereitete oben, das Archiv nach Monaten („November 2026“). */
 export const listGroup = (m: Mission) =>

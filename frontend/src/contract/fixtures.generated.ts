@@ -840,6 +840,10 @@ export const settingsView: SettingsView = {
     "rc_url": "http://100.64.0.10:3900",
     "region": "garage",
     "s3_url": "http://fotos:3900"
+  },
+  "retention": {
+    "photo_days": 30,
+    "video_days": 14
   }
 };
 
@@ -853,7 +857,11 @@ export const settingsEmpty: SettingsView = {
   },
   "media": null,
   "oidc": null,
-  "photo_storage": null
+  "photo_storage": null,
+  "retention": {
+    "photo_days": null,
+    "video_days": null
+  }
 };
 
 export const remoteControllers: RemoteControllerView[] = [

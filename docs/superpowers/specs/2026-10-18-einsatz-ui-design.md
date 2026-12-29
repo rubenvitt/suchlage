@@ -76,7 +76,7 @@ Leitgedanke (Ruben): **Ein Einsatz ist der Normalfall.** Läuft keiner, steht di
 ## 5. Nicht-Ziele
 
 - Papierkorb oder Wiederherstellen. Gelöscht ist gelöscht; dafür die Rückfrage mit Eintippen.
-- Löschfristen für Flüge und Fotos (Datenschutz-Frage der Suche-Phase, SUL-48).
+- Löschfristen für Flüge und Fotos (Datenschutz-Frage der Suche-Phase, SUL-48). Fotos und Videos: `2026-12-29-loeschfristen-design.md` (SUL-122).
 - Löschen durch `operator`.
 - Einsatz-Wechsel auf der Karte.
 - Änderungen an der Flugmappe-Schnittstelle (SUL-66).

@@ -742,6 +742,10 @@ pub fn settings_view() -> SettingsView {
             auto_live_on_takeoff: true,
             record_raw_mqtt: true,
         },
+        retention: RetentionSettings {
+            photo_days: Some(30),
+            video_days: Some(14),
+        },
     }
 }
 
@@ -757,6 +761,7 @@ pub fn settings_empty() -> SettingsView {
             auto_live_on_takeoff: true,
             record_raw_mqtt: true,
         },
+        retention: RetentionSettings::default(),
     }
 }
 

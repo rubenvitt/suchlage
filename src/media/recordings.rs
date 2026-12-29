@@ -49,6 +49,26 @@ pub fn scan(video_dir: &Path, rc: &str) -> std::io::Result<Vec<Segment>> {
     Ok(segments)
 }
 
+/// Fernsteuerungen mit einem Ordner in der Ablage; `NotFound`, wenn die Ablage selbst fehlt.
+pub fn controllers(video_dir: &Path) -> std::io::Result<Vec<String>> {
+    video_dir.metadata()?;
+    let entries = match std::fs::read_dir(video_dir.join("live")) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(vec![]),
+        r => r?,
+    };
+    let mut out = Vec::new();
+    for entry in entries {
+        let entry = entry?;
+        if entry.file_type()?.is_dir()
+            && let Ok(name) = entry.file_name().into_string()
+            && crate::sn::is_valid_sn(&name)
+        {
+            out.push(name);
+        }
+    }
+    Ok(out)
+}
+
 /// Startzeit aus dem Dateinamen. MediaMTX schreibt Ortszeit des Containers; die ist UTC, solange
 /// niemand `TZ` setzt – davon gehen wir aus.
 fn parse_start(stem: &str) -> Option<i64> {

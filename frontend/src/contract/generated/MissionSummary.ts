@@ -7,4 +7,20 @@ export type MissionSummary = { mission_id: number, flights: number,
 /**
  * Summe der Dauer aller beendeten Flüge; ein laufender Flug zählt erst nach der Landung.
  */
-flight_ms: number, photos: number, map_elements: number, };
+flight_ms: number, photos: number, map_elements: number, 
+/**
+ * Ab wann die Fotos nach der Löschfrist fallen; `null` ohne Frist oder vor dem Abschluss.
+ */
+photos_delete_at_ms: number | null, 
+/**
+ * Wie `photos_delete_at_ms`, für die Aufzeichnungen.
+ */
+videos_delete_at_ms: number | null, 
+/**
+ * Seit wann nach Ablauf der Frist keine Fotos mehr da sind.
+ */
+photos_deleted_at_ms: number | null, 
+/**
+ * Seit wann nach Ablauf der Frist keine Aufzeichnungen mehr da sind.
+ */
+videos_deleted_at_ms: number | null, };

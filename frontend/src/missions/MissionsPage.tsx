@@ -18,6 +18,7 @@ import {
   matchesSearch,
   missionDayMs,
   missionDurationMs,
+  nextDeletionMs,
   STATE_CHIP,
   timeText,
 } from './missionInfo';
@@ -56,6 +57,7 @@ function Row({
   const navigate = useNavigate();
   const chip = STATE_CHIP[mission.state];
   const duration = missionDurationMs(mission, 0);
+  const deletion = summary ? nextDeletionMs(summary) : null;
   const open = `/einsaetze/${mission.id}`;
   return (
     // Die ganze Zeile öffnet den Einsatz; für Tastatur und Vorleser ist der Name der Link.
@@ -81,6 +83,9 @@ function Row({
         </span>
         <span className="sl-mrow-num" data-label="Fotos">
           {summary?.photos ?? DASH}
+        </span>
+        <span className="sl-mrow-num" data-label="Löschung">
+          {deletion != null ? dateText(deletion) : DASH}
         </span>
       </span>
       <span className="sl-mrow-marks">
@@ -215,6 +220,7 @@ export function MissionsPage() {
                 <span>Dauer</span>
                 <span>Flüge</span>
                 <span>Fotos</span>
+                <span>Löschung</span>
               </span>
               <span />
               <span />

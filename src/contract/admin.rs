@@ -191,6 +191,15 @@ pub struct GeneralSettings {
     pub record_raw_mqtt: bool,
 }
 
+/// Löschfristen für Fotos und Aufzeichnungen (SUL-122), in Tagen nach Abschluss des Einsatzes.
+/// `null`: Es wird nichts von selbst gelöscht.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct RetentionSettings {
+    pub photo_days: Option<u32>,
+    pub video_days: Option<u32>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct SettingsView {
@@ -201,6 +210,7 @@ pub struct SettingsView {
     pub photo_storage: Option<PhotoStorageSettingsView>,
     pub flugmappe: Option<FlugmappeSettings>,
     pub general: GeneralSettings,
+    pub retention: RetentionSettings,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]

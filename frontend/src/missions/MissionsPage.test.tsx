@@ -135,6 +135,8 @@ test('Archiv nach Monaten, neueste zuerst, mit Datum, Dauer und Zahlen; Zeile ö
   expect(neu.getByText('30.10.2026')).toBeInTheDocument();
   expect(neu.getByText('01:35 h')).toBeInTheDocument();
   expect(await neu.findByText('12')).toBeInTheDocument(); // Fotos aus den Kennzahlen (Testserver: 10 + 4·13 mod 50)
+  // Nächster Löschtermin: Videos, 14 Tage nach Abschluss (Testserver).
+  expect(neu.getByText('13.11.2026')).toBeInTheDocument();
 });
 
 test('Filter und Suche', async () => {

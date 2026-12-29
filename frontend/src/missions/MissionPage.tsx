@@ -31,7 +31,17 @@ import { CloseDialog, EditDialog, FlugmappenDialog, SectionDialog } from './dial
 import { activeLinks, FlugmappeLinks, MapPhotoThumb, SECTIONS_FROM_FLUGMAPPE } from './flugmappe';
 import { MissionHeader } from './MissionHeader';
 import { MissionMarks } from './MissionsPage';
-import { dateText, dateTimeText, hoursMinutes, missionDurationMs, STATE_CHIP, timeText } from './missionInfo';
+import {
+  dateText,
+  dateTimeText,
+  type Expiry,
+  hoursMinutes,
+  missionDurationMs,
+  photosExpiry,
+  STATE_CHIP,
+  timeText,
+  videosExpiry,
+} from './missionInfo';
 import './missions.css';
 
 /** Linkknopf: einfacher Klick bleibt in der App, Mittelklick und Strg/Cmd öffnen wie ein Link. */
@@ -42,6 +52,8 @@ function routerClick(e: MouseEvent, navigate: NavigateFunction, to: string) {
 }
 
 const DASH = '–';
+const expiryText = (e: Expiry) =>
+  e ? `${e.past ? 'Frist abgelaufen' : 'Löschung'} ${dateText(e.atMs)}` : 'keine Löschfrist';
 /** So viele Vorschaubilder zeigt die Seite; alle stehen auf der Lage. */
 const PHOTO_PREVIEW = 24;
 
@@ -346,6 +358,12 @@ export function MissionPage() {
                 <Datenfeld label="Abgeschlossen" mono>
                   {mission.closed_at_ms != null ? dateTimeText(mission.closed_at_ms) : DASH}
                 </Datenfeld>
+                {mission.state === 'closed' && summary && (
+                  <>
+                    <Datenfeld label="Fotos">{expiryText(photosExpiry(summary))}</Datenfeld>
+                    <Datenfeld label="Videos">{expiryText(videosExpiry(summary))}</Datenfeld>
+                  </>
+                )}
                 <Datenfeld label="Einsatztagebuch" breit>
                   {mission.etb_linked_at_ms != null ? (
                     <StatusChip ton="bedien" wort={`verknüpft ${dateTimeText(mission.etb_linked_at_ms)}`} />

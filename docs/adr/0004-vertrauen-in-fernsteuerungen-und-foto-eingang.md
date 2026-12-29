@@ -19,4 +19,4 @@
   - `fotos-init.sh` legt den Eingang an. Auf einem schon eingerichteten Server legt ein erneuter Lauf nur diesen an.
   - Der Server-Schlüssel braucht `read` und `write` auf beide Buckets.
   - Im Eingang kann eine Fernsteuerung ein noch nicht übernommenes Foto einer anderen überschreiben. Das ist ein Fenster von Sekunden und im Vertrauensmodell akzeptiert.
-  - shortcut: Fotos, zu denen nie ein Callback kommt, bleiben im Eingang liegen. Wenn das in der Praxis vorkommt, eine Lifecycle-Regel (`Expiration`, von Garage unterstützt) für den Eingang setzen.
+  - Fotos, zu denen nie ein Callback kommt, bleiben im Eingang liegen, bis die Löschfrist für Fotos ab dem Hochladen abgelaufen ist (SUL-122, 29.12.2026). Ohne gesetzte Frist bleiben sie liegen.
