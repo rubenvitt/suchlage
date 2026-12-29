@@ -7,6 +7,7 @@ use crate::contract::{
     FlugmappeLink, Mission, MissionCreate, MissionOrigin, MissionSection, MissionState,
     MissionSummary, MissionUpdate, SectionCreate,
 };
+use crate::retention::Retention;
 
 fn state_str(s: MissionState) -> &'static str {
     match s {
@@ -277,34 +278,99 @@ pub async fn link_einsatztagebuch(
     Ok(done.rows_affected() == 1)
 }
 
-/// Anzahl Flüge, Fotodateien (Zeilen, nicht Auslösungen) und Kartenelemente.
-/// Kennzahlen aller Einsätze in einer Abfrage, Zählweise wie [`counts`].
-pub async fn summaries(pool: &SqlitePool) -> Result<Vec<MissionSummary>, sqlx::Error> {
-    let rows: Vec<(i64, u32, i64, u32, u32)> = sqlx::query_as(
+/// Kennzahlen aller Einsätze in einer Abfrage, Zählweise wie [`counts`], mit den Löschterminen nach
+/// den Fristen `retention`.
+pub async fn summaries(
+    pool: &SqlitePool,
+    retention: &Retention,
+) -> Result<Vec<MissionSummary>, sqlx::Error> {
+    let rows = sqlx::query(
         "SELECT m.id, \
-         (SELECT COUNT(*) FROM flights f WHERE f.mission_id = m.id), \
+         (SELECT COUNT(*) FROM flights f WHERE f.mission_id = m.id) AS flights, \
          (SELECT COALESCE(SUM(f.ended_at_ms - f.started_at_ms), 0) FROM flights f \
-          WHERE f.mission_id = m.id AND f.ended_at_ms IS NOT NULL), \
-         (SELECT COUNT(*) FROM photos p WHERE p.mission_id = m.id), \
-         (SELECT COUNT(*) FROM map_elements e WHERE e.mission_id = m.id) \
+          WHERE f.mission_id = m.id AND f.ended_at_ms IS NOT NULL) AS flight_ms, \
+         (SELECT COUNT(*) FROM photos p WHERE p.mission_id = m.id) AS photos, \
+         (SELECT COUNT(*) FROM map_elements e WHERE e.mission_id = m.id) AS map_elements, \
+         CASE WHEN m.state = 'closed' THEN m.closed_at_ms END AS closed_at_ms, \
+         m.photos_deleted_at_ms, m.videos_deleted_at_ms \
          FROM missions m ORDER BY m.id",
     )
     .fetch_all(pool)
     .await?;
     Ok(rows
-        .into_iter()
-        .map(
-            |(mission_id, flights, flight_ms, photos, map_elements)| MissionSummary {
-                mission_id,
-                flights,
-                flight_ms,
-                photos,
-                map_elements,
-            },
-        )
+        .iter()
+        .map(|r| {
+            let closed: Option<i64> = r.get("closed_at_ms");
+            MissionSummary {
+                mission_id: r.get("id"),
+                flights: r.get("flights"),
+                flight_ms: r.get("flight_ms"),
+                photos: r.get("photos"),
+                map_elements: r.get("map_elements"),
+                photos_delete_at_ms: closed.and_then(|c| retention.photos_due_at(c)),
+                videos_delete_at_ms: closed.and_then(|c| retention.videos_due_at(c)),
+                photos_deleted_at_ms: r.get("photos_deleted_at_ms"),
+                videos_deleted_at_ms: r.get("videos_deleted_at_ms"),
+            }
+        })
         .collect())
 }
 
+/// Ein abgeschlossener Einsatz mit seinem Zeitfenster.
+#[derive(Debug, Clone, PartialEq, sqlx::FromRow)]
+pub struct ClosedMission {
+    pub id: i64,
+    /// Fehlt, wenn der Einsatz nie lief.
+    pub started_at_ms: Option<i64>,
+    pub closed_at_ms: i64,
+}
+
+/// Abgeschlossene Einsätze, älteste zuerst.
+pub async fn closed(pool: &SqlitePool) -> Result<Vec<ClosedMission>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT id, started_at_ms, closed_at_ms FROM missions \
+         WHERE state = 'closed' AND closed_at_ms IS NOT NULL ORDER BY closed_at_ms, id",
+    )
+    .fetch_all(pool)
+    .await
+}
+
+/// Was nach Ablauf einer Löschfrist fällt.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Media {
+    Photos,
+    Videos,
+}
+
+/// Merkt, dass nach Ablauf der Frist nichts mehr da ist. Ein schon gemerkter Zeitpunkt ändert sich
+/// nur, wenn danach noch etwas zu löschen war (`removed`). `true`, wenn sich etwas geändert hat.
+pub async fn mark_expired(
+    pool: &SqlitePool,
+    id: i64,
+    media: Media,
+    removed: bool,
+    now_ms: i64,
+) -> Result<bool, sqlx::Error> {
+    let sql = match media {
+        Media::Photos => {
+            "UPDATE missions SET photos_deleted_at_ms = ? \
+             WHERE id = ? AND (photos_deleted_at_ms IS NULL OR ?)"
+        }
+        Media::Videos => {
+            "UPDATE missions SET videos_deleted_at_ms = ? \
+             WHERE id = ? AND (videos_deleted_at_ms IS NULL OR ?)"
+        }
+    };
+    let done = sqlx::query(sql)
+        .bind(now_ms)
+        .bind(id)
+        .bind(removed)
+        .execute(pool)
+        .await?;
+    Ok(done.rows_affected() == 1)
+}
+
+/// Anzahl Flüge, Fotodateien (Zeilen, nicht Auslösungen) und Kartenelemente.
 pub async fn counts(pool: &SqlitePool, id: i64) -> Result<(u32, u32, u32), sqlx::Error> {
     let (f, p, e): (u32, u32, u32) = sqlx::query_as(
         "SELECT (SELECT COUNT(*) FROM flights WHERE mission_id = ?1), \

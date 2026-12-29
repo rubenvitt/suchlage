@@ -1,5 +1,5 @@
 //! S3 mit Signatur Version 4, nur was Suchlage braucht: `HEAD`, `GET`, `PUT` und `DELETE` eines Objekts im
-//! Path-Style (`<endpoint>/<bucket>/<key>`). Kein AWS-SDK: Das zöge einen zweiten HTTP- und
+//! Path-Style (`<endpoint>/<bucket>/<key>`) und die Liste eines Buckets. Kein AWS-SDK: Das zöge einen zweiten HTTP- und
 //! TLS-Stack herein. Die Signatur ist eine reine Funktion und gegen die AWS-Testvektoren geprüft.
 
 use chrono::{DateTime, Utc};
@@ -75,18 +75,22 @@ pub struct Canonical<'a> {
     pub payload_sha256: &'a str,
 }
 
-fn canonical_request(r: &Canonical) -> (String, String) {
-    let mut query: Vec<(String, String)> = r
-        .query
+/// Query-Parameter kodiert und sortiert, wie sie signiert und verschickt werden.
+fn canonical_query(query: &[(String, String)]) -> String {
+    let mut query: Vec<(String, String)> = query
         .iter()
         .map(|(k, v)| (uri_encode(k, false), uri_encode(v, false)))
         .collect();
     query.sort();
-    let query = query
+    query
         .iter()
         .map(|(k, v)| format!("{k}={v}"))
         .collect::<Vec<_>>()
-        .join("&");
+        .join("&")
+}
+
+fn canonical_request(r: &Canonical) -> (String, String) {
+    let query = canonical_query(r.query);
     let mut headers: Vec<(String, String)> = r
         .headers
         .iter()
@@ -156,8 +160,26 @@ async fn send(
         uri_encode(&bucket.name, false),
         uri_encode(key, true)
     );
-    let url = url::Url::parse(&format!("{}{path}", bucket.endpoint))
+    request(http, bucket, creds, method, &path, &[], body, extra).await
+}
+
+/// Signierte Anfrage an einen schon kodierten Pfad.
+#[expect(clippy::too_many_arguments, reason = "nur `send` und `list` rufen sie")]
+async fn request(
+    http: &reqwest::Client,
+    bucket: &Bucket,
+    creds: &Credentials,
+    method: reqwest::Method,
+    path: &str,
+    query: &[(String, String)],
+    body: Option<(Vec<u8>, &str)>,
+    extra: Vec<(String, String)>,
+) -> Result<reqwest::Response, AppError> {
+    let mut url = url::Url::parse(&format!("{}{path}", bucket.endpoint))
         .map_err(|_| AppError::Unavailable("S3-Adresse des Fotospeichers ungültig".into()))?;
+    if !query.is_empty() {
+        url.set_query(Some(&canonical_query(query)));
+    }
     let host = match (url.host_str(), url.port()) {
         (Some(h), Some(p)) => format!("{h}:{p}"),
         (Some(h), None) => h.to_string(),
@@ -186,8 +208,8 @@ async fn send(
     let auth = authorization(
         &Canonical {
             method: method.as_str(),
-            path: &path,
-            query: &[],
+            path,
+            query,
             headers: &headers,
             payload_sha256: &payload,
         },
@@ -337,6 +359,89 @@ pub async fn delete(
     } else {
         Err(refused(&res))
     }
+}
+
+/// Ein Objekt aus der Liste eines Buckets.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Listed {
+    pub key: String,
+    pub modified_at_ms: i64,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Page {
+    pub objects: Vec<Listed>,
+    /// Es gibt mehr: mit dem letzten Schlüssel als `after` weiterfragen.
+    pub truncated: bool,
+}
+
+/// Objekte des Buckets nach Schlüssel sortiert, höchstens 1000 je Seite, hinter `after`
+/// (`ListObjectsV2`). Fehlt der Bucket, ist die Liste leer.
+pub async fn list(
+    http: &reqwest::Client,
+    bucket: &Bucket,
+    creds: &Credentials,
+    after: Option<&str>,
+) -> Result<Page, AppError> {
+    let path = format!("/{}", uri_encode(&bucket.name, false));
+    let mut query = vec![("list-type".to_string(), "2".to_string())];
+    if let Some(after) = after {
+        query.push(("start-after".into(), after.into()));
+    }
+    let res = request(
+        http,
+        bucket,
+        creds,
+        reqwest::Method::GET,
+        &path,
+        &query,
+        None,
+        vec![],
+    )
+    .await?;
+    match res.status() {
+        s if s.is_success() => parse_page(&res.text().await.map_err(unreachable)?)
+            .ok_or_else(|| AppError::Unavailable("Liste des Fotospeichers nicht lesbar".into())),
+        reqwest::StatusCode::NOT_FOUND => Ok(Page::default()),
+        _ => Err(refused(&res)),
+    }
+}
+
+/// Text des ersten Elements `tag` in `xml`.
+fn element<'a>(xml: &'a str, tag: &str) -> Option<&'a str> {
+    let (_, rest) = xml.split_once(&format!("<{tag}>"))?;
+    rest.split_once(&format!("</{tag}>")).map(|(text, _)| text)
+}
+
+/// Liest die flache Antwort von `ListObjectsV2`. `None`, wenn sie anders aussieht als erwartet:
+/// Was wir nicht verstehen, löschen wir nicht.
+fn parse_page(xml: &str) -> Option<Page> {
+    if !xml.contains("<ListBucketResult") {
+        return None;
+    }
+    let objects = xml
+        .split("<Contents>")
+        .skip(1)
+        .map(|part| {
+            let entry = part.split_once("</Contents>")?.0;
+            Some(Listed {
+                // `&amp;` zuletzt, sonst würde aus `&amp;lt;` ein `<`.
+                key: element(entry, "Key")?
+                    .replace("&lt;", "<")
+                    .replace("&gt;", ">")
+                    .replace("&quot;", "\"")
+                    .replace("&apos;", "'")
+                    .replace("&amp;", "&"),
+                modified_at_ms: DateTime::parse_from_rfc3339(element(entry, "LastModified")?)
+                    .ok()?
+                    .timestamp_millis(),
+            })
+        })
+        .collect::<Option<Vec<_>>>()?;
+    Some(Page {
+        objects,
+        truncated: element(xml, "IsTruncated") == Some("true"),
+    })
 }
 
 #[cfg(test)]
@@ -520,5 +625,37 @@ mod tests {
             delete(&http, &bucket, &creds, "fotos/RC1/a.jpg").await,
             Err(AppError::Unavailable(_))
         ));
+    }
+
+    #[test]
+    fn a_page_is_read_completely_or_not_at_all() {
+        let xml = r#"<?xml version="1.0"?><ListBucketResult xmlns="x"><IsTruncated>true</IsTruncated>
+            <Contents><Key>fotos/RC1/a&amp;b.jpg</Key><LastModified>2026-10-18T12:00:00.000Z</LastModified></Contents>
+            <Contents><Key>fotos/RC1/c.jpg</Key><LastModified>2026-10-18T12:00:01.000Z</LastModified></Contents></ListBucketResult>"#;
+        let page = parse_page(xml).unwrap();
+        assert!(page.truncated);
+        assert_eq!(
+            page.objects[0],
+            Listed {
+                key: "fotos/RC1/a&b.jpg".into(),
+                modified_at_ms: 1_792_324_800_000
+            }
+        );
+        assert_eq!(page.objects.len(), 2);
+        assert_eq!(
+            parse_page("<ListBucketResult></ListBucketResult>"),
+            Some(Page::default())
+        );
+        assert_eq!(parse_page("<html>"), None);
+        assert_eq!(parse_page(&xml.replace("2026-10-18T", "gestern ")), None);
+    }
+
+    #[test]
+    fn query_is_sorted_and_encoded() {
+        let q = |k: &str, v: &str| (k.to_string(), v.to_string());
+        assert_eq!(
+            canonical_query(&[q("start-after", "a/b c"), q("list-type", "2")]),
+            "list-type=2&start-after=a%2Fb%20c"
+        );
     }
 }

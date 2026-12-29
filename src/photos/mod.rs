@@ -93,7 +93,7 @@ impl PhotoHub {
         cfg: &PhotoStorageSettings,
         object_key: &str,
     ) -> Result<bool, AppError> {
-        // shortcut: Fotos ohne Callback bleiben im Eingang liegen; bei Bedarf Lifecycle-Regel setzen.
+        // Fotos ohne Callback bleiben im Eingang liegen, bis die Löschfrist sie räumt (`clean_inbox`).
         let (bucket, creds) = server_access(cfg);
         let (inbox, _) = inbox_access(cfg);
         // Garage kopiert ohne Prüfung des Ziels; zwei gleichzeitige Callbacks dürfen nicht beide kopieren.
@@ -124,6 +124,35 @@ impl PhotoHub {
         let cfg = self.storage()?;
         let (bucket, creds) = server_access(&cfg);
         s3::delete(&self.http, &bucket, &creds, object_key).await
+    }
+
+    /// Löscht das Objekt im Eingang, falls dort nach der Übernahme ein Rest liegt.
+    pub async fn delete_from_inbox(&self, object_key: &str) -> Result<(), AppError> {
+        let cfg = self.storage()?;
+        let (inbox, creds) = inbox_access(&cfg);
+        s3::delete(&self.http, &inbox, &creds, object_key).await
+    }
+
+    /// Löscht aus dem Eingang, was nie übernommen wurde und dessen Uploadzeit `expired` trifft.
+    /// Liefert die Anzahl.
+    pub async fn clean_inbox(&self, expired: impl Fn(i64) -> bool) -> Result<u64, AppError> {
+        let cfg = self.storage()?;
+        let (inbox, creds) = inbox_access(&cfg);
+        let mut deleted = 0;
+        let mut after = None;
+        loop {
+            let page = s3::list(&self.http, &inbox, &creds, after.as_deref()).await?;
+            for o in page.objects.iter().filter(|o| expired(o.modified_at_ms)) {
+                // Nicht mitten in einer Übernahme.
+                let _turn = self.transfers.lock().await;
+                s3::delete(&self.http, &inbox, &creds, &o.key).await?;
+                deleted += 1;
+            }
+            match page.objects.last() {
+                Some(last) if page.truncated => after = Some(last.key.clone()),
+                _ => return Ok(deleted),
+            }
+        }
     }
 
     /// Flug, zu dem eine Aufnahme gehört.

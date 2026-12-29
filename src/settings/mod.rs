@@ -9,9 +9,10 @@ use crate::config::BootConfig;
 use crate::contract::{
     BrokerSettingsInput, BrokerSettingsView, DjiSettingsInput, DjiSettingsView, FlugmappeSettings,
     GeneralSettings, MediaSettings, OidcSettingsInput, OidcSettingsView, PhotoStorageSettingsInput,
-    PhotoStorageSettingsView, SettingsView,
+    PhotoStorageSettingsView, RetentionSettings, SettingsView,
 };
 use crate::error::AppError;
+use crate::retention::{MAX_DAYS, Retention};
 use crate::store;
 use crate::time::now_ms;
 
@@ -67,6 +68,8 @@ pub struct Settings {
     /// Schnittstelle für die Flugmappe (SUL-66); ohne sie ist sie aus.
     pub flugmappe: Option<FlugmappeSettings>,
     pub general: GeneralSettings,
+    /// Löschfristen (SUL-122); ohne gespeicherten oder lesbaren Wert wird nichts gelöscht.
+    pub retention: Retention,
     /// Geheimnis des internen MediaMTX-Lesers (ADR 0003). Bei jedem Start neu und nur im Speicher:
     /// Nur dieser Prozess prüft und benutzt es, ein Neustart erneuert es (ADR 0004, SUL-108).
     pub internal_secret: String,
@@ -242,6 +245,9 @@ impl SettingsHandle {
             general: store::settings::get(&pool, "general")
                 .await?
                 .unwrap_or_else(default_general),
+            retention: store::settings::get(&pool, "retention")
+                .await?
+                .unwrap_or_default(),
             internal_secret,
         };
         Ok(Self {
@@ -392,6 +398,35 @@ impl SettingsHandle {
             .await
     }
 
+    /// Die Zeit der Änderung zählt mit: Neue Fristen löschen frühestens nach der Schonzeit
+    /// (`retention::GRACE_MS`). Unverändert gespeichert, bleibt sie stehen.
+    pub async fn update_retention(
+        &self,
+        input: RetentionSettings,
+        now_ms: i64,
+    ) -> Result<(), AppError> {
+        for (days, field) in [
+            (input.photo_days, "Fotos"),
+            (input.video_days, "Aufzeichnungen"),
+        ] {
+            if days.is_some_and(|d| !(1..=MAX_DAYS).contains(&d)) {
+                return Err(invalid(&format!(
+                    "Löschfrist für {field}: 1 bis {MAX_DAYS} Tage oder leer"
+                )));
+            }
+        }
+        if self.current().retention.view() == input {
+            return Ok(());
+        }
+        let value = Retention {
+            photo_days: input.photo_days,
+            video_days: input.video_days,
+            changed_at_ms: now_ms,
+        };
+        self.save("retention", &value, |s| s.retention = value.clone())
+            .await
+    }
+
     pub fn view(&self, boot: &BootConfig) -> SettingsView {
         let s = self.current();
         SettingsView {
@@ -429,6 +464,7 @@ impl SettingsHandle {
             }),
             flugmappe: s.flugmappe,
             general: s.general,
+            retention: s.retention.view(),
         }
     }
 }

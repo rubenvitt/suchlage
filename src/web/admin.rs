@@ -11,7 +11,7 @@ use crate::contract::{
     AccountView, BrokerSettingsInput, DjiSettingsInput, FlugmappeSettings, GeneralSettings,
     KioskTokenCreate, KioskTokenCreated, KioskTokenView, MediaSettings, OidcSettingsInput,
     PhotoStorageSettingsInput, RemoteControllerCreate, RemoteControllerCreated,
-    RemoteControllerView, SettingsView,
+    RemoteControllerView, RetentionSettings, SettingsView,
 };
 use crate::error::AppError;
 use crate::extract::JsonBody;
@@ -64,6 +64,10 @@ async fn settings_update(
                 .await?
         }
         "general" => s.update_general(parse::<GeneralSettings>(body)?).await?,
+        "retention" => {
+            s.update_retention(parse::<RetentionSettings>(body)?, now_ms())
+                .await?
+        }
         "flugmappe" => {
             s.update_flugmappe(parse::<FlugmappeSettings>(body)?)
                 .await?

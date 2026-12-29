@@ -18,7 +18,7 @@ use crate::photos::PhotoHub;
 use crate::store;
 
 /// Länger darf ein Objekt im Fotospeicher nicht brauchen: Die Einsatzsperre bleibt gehalten.
-const S3_TIMEOUT: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 10 });
+pub(crate) const S3_TIMEOUT: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 10 });
 
 /// Führt eine Löschung als eigene Aufgabe zu Ende, auch wenn der Browser die Verbindung trennt.
 /// Axum bricht sonst die Anfrage zwischen Dateien und Datenbank ab: Dateien weg, Zeilen noch da.
@@ -86,20 +86,7 @@ impl Deleter {
         }
         let flights = store::flights::of_mission(&self.pool, id).await?;
         ensure_ended(&flights)?;
-        // Wie `store::missions::delete_rows`: Fotos des Einsatzes und Fotos seiner Flüge.
-        let mut photo_ids: BTreeSet<i64> = store::photos::of_mission_all(&self.pool, id)
-            .await?
-            .iter()
-            .map(|p| p.id)
-            .collect();
-        for f in &flights {
-            photo_ids.extend(
-                store::photos::of_flight(&self.pool, f.id)
-                    .await?
-                    .iter()
-                    .map(|p| p.id),
-            );
-        }
+        let photo_ids = self.mission_photos(id, &flights).await?;
         let files = self.collect(photo_ids, &flights).await?;
         self.remove(&files).await?;
         // Kartenfotos der Abschnitte (aus der Flugmappe); nicht jeder Abschnitt hat eines.
@@ -160,6 +147,28 @@ impl Deleter {
         Ok(())
     }
 
+    /// Wie `store::missions::delete_rows`: Fotos des Einsatzes und Fotos seiner Flüge.
+    pub(crate) async fn mission_photos(
+        &self,
+        id: i64,
+        flights: &[FlightSummary],
+    ) -> Result<BTreeSet<i64>, AppError> {
+        let mut photo_ids: BTreeSet<i64> = store::photos::of_mission_all(&self.pool, id)
+            .await?
+            .iter()
+            .map(|p| p.id)
+            .collect();
+        for f in flights {
+            photo_ids.extend(
+                store::photos::of_flight(&self.pool, f.id)
+                    .await?
+                    .iter()
+                    .map(|p| p.id),
+            );
+        }
+        Ok(photo_ids)
+    }
+
     async fn ended_flight(&self, id: i64) -> Result<FlightSummary, AppError> {
         let flight = store::flights::get(&self.pool, id)
             .await?
@@ -209,20 +218,33 @@ impl Deleter {
     /// Segmente, die mit den Flügen gehen. Je Fernsteuerung bleibt, was ein anderer Flug noch
     /// braucht, auch ein laufender, dessen Segment MediaMTX gerade schreibt.
     async fn videos(&self, deleting: &[FlightSummary]) -> Result<Vec<PathBuf>, AppError> {
+        self.videos_within(deleting, None).await
+    }
+
+    /// Wie [`Self::videos`], dazu alle Segmente im Zeitfenster `also`, gleich von welcher
+    /// Fernsteuerung: Aufnahmen am Boden gehören zu keinem Flug.
+    pub(crate) async fn videos_within(
+        &self,
+        deleting: &[FlightSummary],
+        also: Option<(i64, i64)>,
+    ) -> Result<Vec<PathBuf>, AppError> {
         let window = |f: &FlightSummary| (f.started_at_ms, f.ended_at_ms.unwrap_or(i64::MAX));
-        let controllers: BTreeSet<&str> = deleting.iter().map(|f| f.gateway_sn.as_str()).collect();
+        let mut controllers: BTreeSet<String> =
+            deleting.iter().map(|f| f.gateway_sn.clone()).collect();
+        if also.is_some() {
+            controllers.extend(
+                recordings::controllers(&self.video_dir).map_err(|e| storage_error("live", &e))?,
+            );
+        }
         let mut out = Vec::new();
-        for rc in controllers {
-            let segments = recordings::scan(&self.video_dir, rc).map_err(|e| match e.kind() {
-                std::io::ErrorKind::NotFound => {
-                    AppError::Unavailable("Videoablage nicht eingehängt".into())
-                }
-                _ => AppError::Internal(format!("Videoablage {rc}: {e}")),
-            })?;
+        for rc in controllers.iter().map(String::as_str) {
+            let segments =
+                recordings::scan(&self.video_dir, rc).map_err(|e| storage_error(rc, &e))?;
             let delete: Vec<_> = deleting
                 .iter()
                 .filter(|f| f.gateway_sn == rc)
                 .map(window)
+                .chain(also)
                 .collect();
             // Nach ID, nicht nach Datenbank: Beim Löschen nur des Videos bleibt der Flug stehen.
             let keep: Vec<_> = store::flights::of_gateway(&self.pool, rc)
@@ -237,7 +259,16 @@ impl Deleter {
     }
 }
 
-fn ensure_ended(flights: &[FlightSummary]) -> Result<(), AppError> {
+fn storage_error(what: &str, e: &std::io::Error) -> AppError {
+    match e.kind() {
+        std::io::ErrorKind::NotFound => {
+            AppError::Unavailable("Videoablage nicht eingehängt".into())
+        }
+        _ => AppError::Internal(format!("Videoablage {what}: {e}")),
+    }
+}
+
+pub(crate) fn ensure_ended(flights: &[FlightSummary]) -> Result<(), AppError> {
     if flights.iter().any(|f| f.ended_at_ms.is_none()) {
         return Err(AppError::Unprocessable(
             "Ein laufender Flug lässt sich nicht löschen".into(),
@@ -247,7 +278,7 @@ fn ensure_ended(flights: &[FlightSummary]) -> Result<(), AppError> {
 }
 
 /// Fehlt die Datei schon, ist das auch erledigt.
-async fn remove_file(path: &Path) -> Result<(), AppError> {
+pub(crate) async fn remove_file(path: &Path) -> Result<(), AppError> {
     match tokio::fs::remove_file(path).await {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(AppError::Internal(format!(
             "{} nicht gelöscht: {e}",
@@ -258,7 +289,7 @@ async fn remove_file(path: &Path) -> Result<(), AppError> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::path::Path;
     use std::time::Duration;
 
@@ -274,11 +305,11 @@ mod tests {
     use crate::store::photos::NewPhoto;
     use crate::testing::{TestApp, delete, get, put_json, send, test_app, with_cookie};
 
-    const MIN: i64 = 60_000;
+    pub(crate) const MIN: i64 = 60_000;
     /// 18.10.2026 12:00:00 UTC
-    const T: i64 = 1_792_324_800_000;
+    pub(crate) const T: i64 = 1_792_324_800_000;
 
-    fn flight(id: i64, rc: &str, start: i64, end: Option<i64>) -> FlightSummary {
+    pub(crate) fn flight(id: i64, rc: &str, start: i64, end: Option<i64>) -> FlightSummary {
         FlightSummary {
             id,
             aircraft_sn: format!("AC{id}"),
@@ -292,7 +323,7 @@ mod tests {
     }
 
     /// Segmentdatei wie MediaMTX sie schreibt; liefert den Pfad.
-    fn segment(app: &TestApp, rc: &str, start_ms: i64) -> std::path::PathBuf {
+    pub(crate) fn segment(app: &TestApp, rc: &str, start_ms: i64) -> std::path::PathBuf {
         let dir = app.state.boot.video_dir().join("live").join(rc);
         std::fs::create_dir_all(&dir).unwrap();
         let name = chrono::DateTime::from_timestamp_millis(start_ms)
@@ -305,7 +336,12 @@ mod tests {
     }
 
     /// Foto mit Objekt im Fake-Speicher und Vorschaubild; liefert die ID.
-    async fn photo(app: &TestApp, seen: &fake::Shared, name: &str, flight: Option<i64>) -> i64 {
+    pub(crate) async fn photo(
+        app: &TestApp,
+        seen: &fake::Shared,
+        name: &str,
+        flight: Option<i64>,
+    ) -> i64 {
         let object_key = format!("fotos/RC1/{name}");
         let id = crate::store::photos::upsert(
             &app.state.pool,
@@ -341,7 +377,7 @@ mod tests {
         id
     }
 
-    async fn mission(app: &TestApp, name: &str) -> i64 {
+    pub(crate) async fn mission(app: &TestApp, name: &str) -> i64 {
         app.state
             .missions
             .create(
@@ -357,17 +393,17 @@ mod tests {
             .id
     }
 
-    struct Filled {
-        mission: i64,
-        photos: Vec<i64>,
-        element: String,
+    pub(crate) struct Filled {
+        pub(crate) mission: i64,
+        pub(crate) photos: Vec<i64>,
+        pub(crate) element: String,
         /// Segmente bei 0 und 10 min (gehen mit Flug 1), 20 min (kein Flug), 40 min (Flug 2).
-        segments: Vec<std::path::PathBuf>,
+        pub(crate) segments: Vec<std::path::PathBuf>,
     }
 
     /// Abgeschlossener Einsatz mit Flug 1 (RC1, 2–15 min), Foto mit und ohne Flug, Kartenelement;
     /// daneben Flug 2 ohne Einsatz (RC1, 40–45 min).
-    async fn filled(app: &TestApp, seen: &fake::Shared) -> Filled {
+    pub(crate) async fn filled(app: &TestApp, seen: &fake::Shared) -> Filled {
         let id = mission(app, "Wald").await;
         app.state.missions.start(id, T).await.unwrap();
         crate::store::flights::insert(
@@ -660,7 +696,9 @@ mod tests {
         assert_eq!(full["flight_ms"].as_i64().unwrap(), 13 * MIN);
         assert_eq!(
             row(empty),
-            json!({"mission_id": empty, "flights": 0, "flight_ms": 0, "photos": 0, "map_elements": 0})
+            json!({"mission_id": empty, "flights": 0, "flight_ms": 0, "photos": 0, "map_elements": 0,
+                "photos_delete_at_ms": null, "videos_delete_at_ms": null,
+                "photos_deleted_at_ms": null, "videos_deleted_at_ms": null})
         );
         let kiosk = app.cookie(Role::Kiosk).await;
         let (status, _) = send(

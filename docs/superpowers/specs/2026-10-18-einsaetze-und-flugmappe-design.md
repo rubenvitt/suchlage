@@ -52,7 +52,7 @@ Von Ruben im Brainstorming (18.10.2026) entschieden:
 **Nicht-Ziele**
 - Suche (Sektoren, Abdeckung, Hinweise, Export) – bleibt SUL-48; sie baut aber auf den Einsätzen aus Teil A auf.
 - Schnittstelle zu Lifeline Hub (SUL-49).
-- Löschfristen oder Aufbewahrungsregeln in Suchlage. Daten bleiben wie bisher.
+- Löschfristen oder Aufbewahrungsregeln in Suchlage. Daten bleiben wie bisher. (Seit SUL-122: `2026-12-29-loeschfristen-design.md`.)
 - Fotos oder Video der Drohne im PDF-Bericht. Der Bericht nennt nur, dass es sie in Suchlage gibt.
 - Die Papierkarte auf der Lagekarte einpassen (Georeferenzieren). Sie ist in Suchlage nur ein Bild.
 - Besatzung, Wetter, SORA oder Checklisten in Suchlage.

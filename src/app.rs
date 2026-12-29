@@ -232,6 +232,12 @@ pub async fn run(
         missions: missions.clone(),
         video_dir: boot.video_dir(),
     };
+    // Löschfristen für Fotos und Aufzeichnungen (SUL-122).
+    tokio::spawn(crate::retention::cleanup_loop(
+        deleter.clone(),
+        settings.clone(),
+        stop_tx.subscribe(),
+    ));
     let state = AppState {
         boot: Arc::new(boot),
         pool: pool.clone(),

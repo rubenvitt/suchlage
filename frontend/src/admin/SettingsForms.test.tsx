@@ -1,10 +1,11 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { settingsEmpty, settingsView } from '../contract/fixtures.generated';
+import { missionList, settingsEmpty, settingsView } from '../contract/fixtures.generated';
+import type { Mission } from '../contract/generated/Mission';
 import { server } from '../test/server';
 import { renderWithApp } from '../test/render';
-import { BrokerForm, FlugmappeForm, PhotoStorageForm, secretOrNull } from './SettingsForms';
+import { BrokerForm, FlugmappeForm, PhotoStorageForm, RetentionForm, secretOrNull } from './SettingsForms';
 
 test('leeres Geheimnis behält den gespeicherten Wert', () => {
   expect(secretOrNull('')).toBeNull();
@@ -157,4 +158,54 @@ test('Flugmappe: Fehler des Servers stehen am Formular, der Zustand bleibt', asy
   expect(await screen.findByText('Adresse der Flugmappe: ohne Pfad angeben')).toBeInTheDocument();
   expect(screen.queryByText('Gespeichert.')).not.toBeInTheDocument();
   expect(chip('aus')).toBeInTheDocument();
+});
+
+describe('Löschfristen', () => {
+  const none = { photo_days: null, video_days: null };
+  const closedAgo = (id: number, days: number): Mission => ({
+    ...missionList[0]!,
+    id,
+    state: 'closed',
+    closed_at_ms: Date.now() - days * 86_400_000,
+  });
+  const serve = (missions: Mission[]) => {
+    const bodies: unknown[] = [];
+    server.use(
+      http.get('/api/missions', () => HttpResponse.json(missions)),
+      http.put('/api/settings/retention', async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json(settingsView);
+      }),
+    );
+    return bodies;
+  };
+  const save = () => userEvent.click(screen.getByRole('button', { name: 'Löschfristen speichern' }));
+
+  test('leere Felder heißen nie löschen; ohne alte Einsätze speichert es ohne Rückfrage', async () => {
+    const bodies = serve([closedAgo(1, 3)]);
+    const { client } = renderWithApp(<RetentionForm view={none} />);
+    await vi.waitFor(() => expect(client.getQueryData(['missions'])).toBeDefined());
+    expect(screen.getByLabelText('Fotos löschen nach Abschluss')).toHaveAttribute('placeholder', 'nie löschen');
+    await userEvent.type(screen.getByLabelText('Videos löschen nach Abschluss'), '14');
+    await save();
+    expect(await screen.findByText('Gespeichert.')).toBeInTheDocument();
+    expect(bodies).toEqual([{ photo_days: null, video_days: 14 }]);
+  });
+
+  test('sind Einsätze schon älter, fragt es nach; Abbrechen speichert nichts', async () => {
+    const bodies = serve([closedAgo(1, 3), closedAgo(2, 20), closedAgo(3, 40)]);
+    const { client } = renderWithApp(<RetentionForm view={none} />);
+    await vi.waitFor(() => expect(client.getQueryData(['missions'])).toBeDefined());
+    await userEvent.type(screen.getByLabelText('Fotos löschen nach Abschluss'), '30');
+    await userEvent.type(screen.getByLabelText('Videos löschen nach Abschluss'), '14');
+    await save();
+    const dialog = await screen.findByRole('dialog', { name: 'Aufnahmen älterer Einsätze löschen?' });
+    expect(dialog).toHaveTextContent('Bei 2 abgeschlossenen Einsätzen');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Abbrechen' }));
+    expect(bodies).toEqual([]);
+    await save();
+    await userEvent.click(await screen.findByRole('button', { name: 'Speichern und löschen' }));
+    expect(await screen.findByText('Gespeichert.')).toBeInTheDocument();
+    expect(bodies).toEqual([{ photo_days: 30, video_days: 14 }]);
+  });
 });

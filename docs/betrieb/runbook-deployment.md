@@ -286,6 +286,7 @@ Unter *Einstellungen*:
 | | S3-Adresse für die Fernsteuerung (im VPN) | `http://<TS-IP>:3900` |
 | | Bucket / Region | `suchlage-fotos` / `garage` |
 | | Schlüssel-ID, geheimer Schlüssel, Admin-Token | aus Schritt 5 (`fotos-init.sh`) |
+| Löschfristen | Fotos / Videos löschen nach Abschluss | leer = nie; empfohlen `30` / `14` Tage, siehe „Löschfristen“ unten |
 
 Für die Fernsteuerung immer die Tailscale-IP eintragen, nie `suchlage.iuk-ue.de` und nicht den
 MagicDNS-Namen. MQTT, RTMP und S3 gibt es nur im Tailnet und hängen so nicht an der DNS-Auflösung
@@ -538,8 +539,24 @@ ein zweiter Versuch nach dem Einhängen räumt alles. Dasselbe gilt für Fotos, 
 mehr als 24 h nicht geändert wurden. Browser und Pilot 2 erfahren es sofort. Flüge und Fotos ohne
 Einsatz bleiben, damit man sie später einem Einsatz zuordnen kann. Löschen nur `admin`: Flüge einzeln
 im Flugdetail, Fotos dort oder auf der Lage unter „ohne Einsatz“ (Foto auf der Karte wählen,
-„Foto löschen …“) – auch Fotos ohne Flug. Einsätze, Flüge, Videos und Fotos löscht nur ein Mensch, nie der Server
-von selbst.
+„Foto löschen …“) – auch Fotos ohne Flug. Einsätze und Flüge löscht nur ein Mensch, nie der Server
+von selbst; Fotos und Videos nur mit gesetzter Löschfrist.
+
+**Löschfristen.** Unter *Einstellungen → Löschfristen* stehen zwei Fristen in Tagen nach Abschluss des
+Einsatzes, eine für Fotos und eine für Videos. Ein leeres Feld löscht nie, so ist es nach dem Update.
+Gesetzt, löscht der Server stündlich die Fotos (Originale, Vorschauen, Reste im Eingang) und die
+Aufzeichnungen abgelaufener Einsätze endgültig. Einsatz, Flüge, Spuren und Zeichnungen bleiben. Eine
+geänderte Frist wirkt frühestens nach 24 Stunden. Begründung und Quellen:
+`docs/superpowers/specs/2026-12-29-loeschfristen-design.md`.
+
+- **Höchstens zwei Monate** erlaubt das niedersächsische Recht (§ 35 d Abs. 3 NBrandSchG, § 32 b Abs. 3
+  NKatSG). Aufnahmen, die für ein Verfahren nötig sind, vor Ablauf herunterladen und dort ablegen.
+- **Sicherungen** behalten gelöschte Aufnahmen, bis sie selbst gelöscht werden. Die Archive unter
+  `/srv/suchlage/backup` und ihre Kopien außer Haus dürfen deshalb zusammen mit der Frist nicht über
+  zwei Monate kommen. Nach dem Zurückspielen einer Sicherung räumt der nächste stündliche Lauf nach.
+- **Ohne Einsatz** gilt keine Frist: Flüge, Fotos und Videos dort weiter von Hand löschen.
+- Ohne eingehängte Videoablage (siehe „Videoablage gemeinsam“) bleiben die Videos liegen; der Server
+  versucht es jede Stunde wieder und schreibt den Grund ins Protokoll.
 
 **Broker neu aufbauen.** Ist `mqtt-data` verloren, Schritt 5 wiederholen und das neue Passwort
 unter *Einstellungen → Broker* eintragen. Die Zugänge der Fernsteuerungen legt der Server beim

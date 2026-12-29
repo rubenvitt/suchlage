@@ -14,6 +14,7 @@ import {
   MediaForm,
   OidcForm,
   PhotoStorageForm,
+  RetentionForm,
 } from './SettingsForms';
 import { zustandOf } from './zustand';
 
@@ -26,6 +27,7 @@ const SECTIONS = [
   { wert: 'broker', label: 'Broker' },
   { wert: 'media', label: 'Video' },
   { wert: 'photo_storage', label: 'Fotospeicher' },
+  { wert: 'retention', label: 'Löschfristen' },
   { wert: 'flugmappe', label: 'Flugmappe' },
   { wert: 'general', label: 'Allgemein' },
 ] as const;
@@ -41,6 +43,7 @@ const META: Record<Section, string> = {
   broker: 'MQTT im VPN',
   media: 'MediaMTX',
   photo_storage: 'Garage für die Fotos aus Pilot 2',
+  retention: 'Fotos und Videos nach dem Einsatz',
   flugmappe: 'Einsätze aus der Flugmappe',
   general: 'Verhalten im Einsatz',
 };
@@ -65,6 +68,7 @@ function SettingsSection({ section, title }: { section: Section; title: string }
       {data && section === 'broker' && <BrokerForm view={data.broker} />}
       {data && section === 'media' && <MediaForm view={data.media} />}
       {data && section === 'photo_storage' && <PhotoStorageForm view={data.photo_storage} />}
+      {data && section === 'retention' && <RetentionForm view={data.retention} />}
       {data && section === 'flugmappe' && <FlugmappeForm view={data.flugmappe} />}
       {data && section === 'general' && <GeneralForm view={data.general} />}
     </PaneelZustand>

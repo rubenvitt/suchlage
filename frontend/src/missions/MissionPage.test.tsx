@@ -62,6 +62,8 @@ test('abgeschlossen: Kennzahlen, Verlauf, Pfad; „Auf der Lage ansehen“ öffn
   expect(await within(numbers).findByText('Kartenelemente')).toBeInTheDocument();
   await vi.waitFor(() => expect(numbers).toHaveTextContent('Fotos51')) // Testserver: 10 + 7·13 mod 50;
   expect(region('Verlauf').getByText('nicht verknüpft')).toBeInTheDocument();
+  expect(await region('Verlauf').findByText('Löschung 28.11.2026')).toBeInTheDocument(); // Fotos
+  expect(region('Verlauf').getByText('Löschung 12.11.2026')).toBeInTheDocument(); // Videos
   expect(screen.getByRole('navigation', { name: 'Pfad' })).toHaveTextContent('Einsätze/Flächenbrand Heide');
   expect(screen.queryByRole('button', { name: 'Abschnitt anlegen' })).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole('link', { name: 'Auf der Lage ansehen' }));

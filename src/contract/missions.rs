@@ -151,6 +151,18 @@ pub struct MissionSummary {
     pub flight_ms: i64,
     pub photos: u32,
     pub map_elements: u32,
+    /// Ab wann die Fotos nach der Löschfrist fallen; `null` ohne Frist oder vor dem Abschluss.
+    #[ts(type = "number | null")]
+    pub photos_delete_at_ms: Option<i64>,
+    /// Wie `photos_delete_at_ms`, für die Aufzeichnungen.
+    #[ts(type = "number | null")]
+    pub videos_delete_at_ms: Option<i64>,
+    /// Seit wann nach Ablauf der Frist keine Fotos mehr da sind.
+    #[ts(type = "number | null")]
+    pub photos_deleted_at_ms: Option<i64>,
+    /// Seit wann nach Ablauf der Frist keine Aufzeichnungen mehr da sind.
+    #[ts(type = "number | null")]
+    pub videos_deleted_at_ms: Option<i64>,
 }
 
 /// Woher ein Eintrag der Flugliste eines Einsatzes kommt.
